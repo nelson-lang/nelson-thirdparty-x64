@@ -1,0 +1,6 @@
+Mesa 26.3.1 - llvmpipe (software OpenGL 4.6, LLVM statically linked)
+Source: https://github.com/mmozeiko/build-mesa/releases/download/26.3.1/mesa-llvmpipe-x64-26.3.1.7z
+Layout: bin/opengl32sw.dll is opengl32.dll of the archive (x64), renamed.
+License: MIT (https://docs.mesa3d.org/license.html)
+Note: Qt loads opengl32sw.dll only when the desktop OpenGL of the system is missing or
+older than 2.0 (no GPU driver): the figures are then drawn by llvmpipe in software.
