@@ -15,14 +15,10 @@
 #include <limits>
 #include <string>
 
-#include "util/HighsInt.h"
+#include "util/HighsType.h"
 
 const std::string kHighsCopyrightStatement =
-#ifdef HIPO
-    "Copyright (c) 2026 under Apache 2.0 license terms";
-#else
     "Copyright (c) 2026 under MIT licence terms";
-#endif
 
 const size_t kHighsSize_tInf = (std::numeric_limits<size_t>::max)();
 const HighsInt kHighsIInf = (std::numeric_limits<HighsInt>::max)();
@@ -31,10 +27,14 @@ const double kHighsInf = std::numeric_limits<double>::infinity();
 const double kHighsUndefined = kHighsInf;
 const double kHighsTiny = 1e-14;
 const double kHighsMacheps = std::ldexp(1, -52);
+// 2^52: doubles of larger magnitude cannot represent fractional parts
+const double kHighsInvMacheps = 1 / kHighsMacheps;
 const double kHighsZero = 1e-50;
 const std::string kHighsOffString = "off";
 const std::string kHighsChooseString = "choose";
 const std::string kHighsOnString = "on";
+const std::string kHighsSparseString = "sparse";
+const std::string kHighsPartialString = "partial";
 const HighsInt kHighsMaxStringLength = 512;
 const HighsInt kSimplexConcurrencyLimit = 8;
 const double kRunningAverageMultiplier = 0.05;
@@ -43,10 +43,12 @@ const double kExcessivelySmallObjectiveCoefficient = 1e-4;
 const double kExcessivelyLargeObjectiveCoefficient = 1e6;
 const double kExcessivelySmallBoundValue = 1e-4;
 const double kExcessivelyLargeBoundValue = 1e6;
+const double kExcessivelyLargeIntegerBoundValue = 1e5;
 
 const HighsInt kNoThreadInstance = -1;
 const bool kAllowDeveloperAssert = false;
 const bool kExtendInvertWhenAddingRows = false;
+const HighsInt kSimplexCallbackFrequencyDefault = 100;
 
 enum class HighsLogType { kInfo = 1, kDetailed, kVerbose, kWarning, kError };
 
@@ -92,12 +94,14 @@ enum HighsAnalysisLevel {
   kHighsAnalysisLevelNlaTime = 32,
   kHighsAnalysisLevelMipData = 64,
   kHighsAnalysisLevelMipTime = 128,
+  kHighsAnalysisLevelPresolveTime = 256,
   kHighsAnalysisLevelMin = kHighsAnalysisLevelNone,
   kHighsAnalysisLevelMax =
       kHighsAnalysisLevelModelData + kHighsAnalysisLevelSolverSummaryData +
       kHighsAnalysisLevelSolverRuntimeData + kHighsAnalysisLevelSolverTime +
       kHighsAnalysisLevelNlaData + kHighsAnalysisLevelNlaTime +
-      kHighsAnalysisLevelMipData + kHighsAnalysisLevelMipTime
+      kHighsAnalysisLevelMipData + kHighsAnalysisLevelMipTime +
+      kHighsAnalysisLevelPresolveTime
 };
 
 enum class HighsVarType : uint8_t {
@@ -111,6 +115,8 @@ enum class HighsVarType : uint8_t {
 enum class HighsOptionType { kBool = 0, kInt, kDouble, kString };
 
 enum class HighsInfoType { kInt64 = -1, kInt = 1, kDouble };
+
+enum class HighsRunDataType { kInt64 = -1, kInt = 1, kDouble };
 
 enum OptionOffChooseOn {
   kHighsOptionOff = -1,
@@ -150,6 +156,14 @@ enum BasisValidity {
   kBasisValidityMax = kBasisValidityValid
 };
 
+enum CentringStatus {
+  kCentringStatusNone = 0,
+  kCentringStatusFailed,
+  kCentringStatusSuccess,
+  kCentringStatusMin = kCentringStatusNone,
+  kCentringStatusMax = kCentringStatusSuccess
+};
+
 const std::string kHighsBasisFileV1 = "v1";  // Deprecated
 const std::string kHighsBasisFileV2 = "v2";
 
@@ -160,8 +174,9 @@ enum SolutionStyle {
   kSolutionStyleGlpsolRaw,     // 2;
   kSolutionStyleGlpsolPretty,  // 3;
   kSolutionStyleSparse,        // 4;
+  kSolutionStylePartial,       // 5;
   kSolutionStyleMin = kSolutionStyleOldRaw,
-  kSolutionStyleMax = kSolutionStyleSparse
+  kSolutionStyleMax = kSolutionStylePartial
 };
 
 enum GlpsolCostRowLocation {
@@ -189,6 +204,8 @@ enum class HighsPresolveStatus {
   kOptionsError,  // V2.0: Delete since it's not used!
   kNotSet,
   kOutOfMemory,  // V2.0: Move above kNotSet
+  kException,    // V2.0: Move above kNotSet
+  kMatrixValueError
 };
 
 enum class HighsPostsolveStatus {  // V2.0: Delete if not used!
@@ -205,7 +222,7 @@ enum class HighsModelStatus {
   kNotset = 0,
   kLoadError,  // V2.0: Delete since it's not used!
   kModelError,
-  kPresolveError,  // V2.0: Delete since it's not used!
+  kPresolveError,
   kSolveError,
   kPostsolveError,  // V2.0: Delete if not used! Add to documentation if used
   kModelEmpty,
@@ -241,7 +258,10 @@ enum HighsCallbackType : int {
   kCallbackMipGetCutPool,             // 7
   kCallbackMipDefineLazyConstraints,  // 8
   kCallbackMipUserSolution,           // 9
-  kCallbackMax = kCallbackMipUserSolution,
+  kCallbackQpFirstFeasiblePoint,      // 10
+  kCallbackQpInterrupt,               // 11
+  kCallbackPdlpInterrupt,             // 12
+  kCallbackMax = kCallbackPdlpInterrupt,
   kNumCallbackType
 };
 
@@ -256,7 +276,17 @@ enum class HighsBasisStatus : uint8_t {
              // and postsolve
 };
 
-// Types of LP presolve rules
+// Types of presolve modes
+enum PresolveMode : uint8_t {
+  kPresolveModeMin = 0,
+  kPresolveModeDefault = kPresolveModeMin,
+  kPresolveModeInitialSweep,
+  kPresolveModeLight,
+  kPresolveModeFull,
+  kPresolveModeMax = kPresolveModeFull
+};
+
+// Types of presolve rules
 enum PresolveRuleType : int {
   kPresolveRuleIllegal = -1,
   kPresolveRuleMin = 0,
@@ -266,9 +296,7 @@ enum PresolveRuleType : int {
   kPresolveRuleEmptyCol,
   kPresolveRuleFixedCol,
   kPresolveRuleDominatedCol,
-  // The remaining rules can be switched off
-  kPresolveRuleFirstAllowOff,
-  kPresolveRuleForcingRow = kPresolveRuleFirstAllowOff,
+  kPresolveRuleForcingRow,
   kPresolveRuleForcingCol,
   kPresolveRuleFreeColSubstitution,
   kPresolveRuleDoubletonEquation,
@@ -279,7 +307,14 @@ enum PresolveRuleType : int {
   kPresolveRuleSparsify,
   kPresolveRuleProbing,
   kPresolveRuleEnumeration,
-  kPresolveRuleMax = kPresolveRuleEnumeration,
+  kPresolveRuleDualFixing,
+  kPresolveRuleZeroCostSingleton,
+  kPresolveRuleColStuffing,
+  kPresolveRuleDualFixProbing,
+  kPresolveRuleInitialSweep,
+  kPresolveRuleFourierMotzkin,
+  kPresolveRuleWeaklyDominatedCol,
+  kPresolveRuleMax = kPresolveRuleWeaklyDominatedCol,
   kPresolveRuleLastAllowOff = kPresolveRuleMax,
   kPresolveRuleCount
 };
@@ -306,8 +341,30 @@ enum IisStatus : int {
   kIisStatusMax = kIisStatusInConflict
 };
 
+enum HessianOracleCallType : int {
+  kHessianOracleCallTypeMin = 0,
+  kHessianOracleCallTypeEntry = kHessianOracleCallTypeMin,
+  kHessianOracleCallTypeColumn,
+  kHessianOracleCallTypeProduct,
+  kHessianOracleCallTypeMax = kHessianOracleCallTypeProduct
+};
+
+enum MipChooseSubMipRecord : int {
+  kMipRecord = -1,
+  kChooseRecord,
+  kSubMipRecord
+};
+
+enum PresolveSolvePostsolveIndex : int {
+  kPresolveTime = 0,
+  kSolveTime,
+  kPostsolveTime,
+  kToPresolveSolvePostsolve
+};
+
 enum SubSolverIndex : int {
-  kSubSolverMip = 0,
+  kFromSubSolver = kToPresolveSolvePostsolve,
+  kSubSolverMip = kFromSubSolver,
   kSubSolverDuSimplexBasis,
   kSubSolverDuSimplexNoBasis,
   kSubSolverPrSimplexBasis,
@@ -319,7 +376,8 @@ enum SubSolverIndex : int {
   kSubSolverPdlp,
   kSubSolverQpAsm,
   kSubSolverSubMip,
-  kSubSolverCount
+  kLastSubSolver = kSubSolverSubMip,
+  kToSubSolver = kLastSubSolver + 1
 };
 
 // Minimum and default KKT tolerance
@@ -361,14 +419,17 @@ const HighsInt kHighsIllegalErrorIndex = -1;
 const double kHighsIllegalComplementarityViolation = kHighsInf;
 const HighsInt kHighsIllegalComplementarityCount = -1;
 
+const double kHighsIllegalDoubleMeasure = -kHighsInf;
+const HighsInt kHighsIllegalIntMeasure = -1;
+
+// Tolerance on asymmetry in square Hessians
+const double kSquareHessianAsymmetryTolerance = 1e-10;
+
 // Maximum upper bound on semi-variables
 const double kMaxSemiVariableUpper = 1e5;
 
 // Limit on primal values being realistic
 const double kExcessivePrimalValue = 1e25;
-
-// Hash marker for duplicates
-const HighsInt kHashIsDuplicate = -1;
 
 // Tolerance values for highsDoubleToString
 const double kModelValueToStringTolerance = 1e-15;
@@ -426,5 +487,23 @@ enum PdlpRestartStrategy {
   kPdlpRestartStrategyHalpern,
   kPdlpRestartStrategyMax = kPdlpRestartStrategyHalpern
 };
+
+namespace hipo {
+enum class ParallelTechnique {
+  kMin = 0,
+  kAnalyse = kMin,
+  kOrderNE,
+  kOrderAS,
+  kNEStruct,
+  kNEValues,
+  kTree,
+  kNode,
+  kForwardSolve,
+  kDiagonalSolve,
+  kBackwardSolve,
+  kCount,
+  kMaxSum = (1 << kCount) - 1
+};
+}
 
 #endif /* LP_DATA_HCONST_H_ */

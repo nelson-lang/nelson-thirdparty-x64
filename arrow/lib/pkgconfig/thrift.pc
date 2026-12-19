@@ -24,7 +24,7 @@ includedir=${prefix}/include
 
 Name: Thrift
 Description: Thrift C++ API
-Version: 0.23.0
+Version: 0.25.0
 
 Libs: "-L${libdir}" -lthriftmd
 Cflags: "-I${includedir}"

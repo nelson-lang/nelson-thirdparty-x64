@@ -1,0 +1,15 @@
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+ccompiler=false #redacted#
+
+Name: netCDF
+Description: NetCDF Client Library for C
+URL: https://www.unidata.ucar.edu/netcdf
+Version: 4.10.1
+Libs: "-L${libdir}" -lnetcdf
+Libs.private: 
+Requires.private: hdf5 hdf5_hl zlib tinyxml2 libcurl
+Cflags: "-I${includedir}"
+

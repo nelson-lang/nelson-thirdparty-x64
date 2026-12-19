@@ -33,6 +33,8 @@ struct lu
     double compress_thres;
     double sparse_thres;
     lu_int search_rows;
+    double basiclu_time_start;
+    double basiclu_time_limit;
 
     /* user readable */
     lu_int m;
@@ -60,9 +62,10 @@ struct lu
     double time_factorize_total;
     double time_solve_total;
     double time_update_total;
-    lu_int Lflops;
-    lu_int Uflops;
-    lu_int Rflops;
+    /* cumulative counts, which can exceed the range of lu_int */
+    double Lflops;
+    double Uflops;
+    double Rflops;
     double condestL;
     double condestU;
     double normL;
@@ -216,5 +219,7 @@ void lu_matrix_norm(
 void lu_residual_test(
     struct lu *this, const lu_int *Bbegin, const lu_int *Bend, const lu_int *Bi,
     const double *Bx);
+
+double luTime();
 
 #endif

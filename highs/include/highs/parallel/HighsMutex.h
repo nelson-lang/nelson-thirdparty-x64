@@ -14,7 +14,6 @@
 
 class HighsMutex {
   std::atomic<unsigned int> state{0u};
-  enum Constants { kNumSpinTries = 10 };
 
  public:
   bool try_lock() {
@@ -30,7 +29,7 @@ class HighsMutex {
     if (try_lock()) return;
 
     // Now spin a few times to check if the lock becomes available
-    for (int i = 0; i < kNumSpinTries; ++i) {
+    for (int i = 0; i < HighsSchedulerConstants::kNumSpinTries; ++i) {
       if (state.load(std::memory_order_relaxed) == 0) {
         if (try_lock()) return;
       }
@@ -44,10 +43,10 @@ class HighsMutex {
     // the lock again. We do so for some microseconds which we measure starting
     // from now.
     HighsSplitDeque* thisDeque = HighsTaskExecutor::getThisWorkerDeque();
-    auto tStart = std::chrono::high_resolution_clock::now();
+    auto tStart = std::chrono::steady_clock::now();
 
     while (true) {
-      int numTries = kNumSpinTries;
+      int numTries = HighsSchedulerConstants::kNumSpinTries;
 
       for (int i = 0; i < numTries; ++i) {
         if (state.load(std::memory_order_relaxed) == 0) {
@@ -56,10 +55,9 @@ class HighsMutex {
         thisDeque->yield();
       }
 
-      auto numMicroSecs =
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              std::chrono::high_resolution_clock::now() - tStart)
-              .count();
+      auto numMicroSecs = std::chrono::duration_cast<std::chrono::microseconds>(
+                              std::chrono::steady_clock::now() - tStart)
+                              .count();
 
       if (numMicroSecs < HighsSchedulerConstants::kMicroSecsBeforeGlobalSync)
         numTries *= 2;

@@ -24,8 +24,8 @@ includedir=${prefix}/include
 
 Name: Thrift
 Description: Thrift Zlib API
-Version: 0.23.0
+Version: 0.25.0
 
 Libs: "-L${libdir}" -lthriftzmd
-Requires: thrift = 0.23.0
+Requires: thrift = 0.25.0
 Cflags: "-I${includedir}"

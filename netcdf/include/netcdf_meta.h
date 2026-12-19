@@ -24,8 +24,8 @@
 #define NETCDF_META_H
 
 #define NC_VERSION_MAJOR 4 /*!< netcdf-c major version. */
-#define NC_VERSION_MINOR 9 /*!< netcdf-c minor version. */
-#define NC_VERSION_PATCH 3 /*!< netcdf-c patch version. */
+#define NC_VERSION_MINOR 10 /*!< netcdf-c minor version. */
+#define NC_VERSION_PATCH 1 /*!< netcdf-c patch version. */
 #define NC_VERSION_NOTE  "" /*!< netcdf-c note. May be blank. */
 
 /*! netcdf-c version string.
@@ -37,7 +37,7 @@
  * Note that the trailing NC_VERSION_NOTE may be empty. It serves for
  * identifiers such as '-rc1', etc.
  */
-#define NC_VERSION       "4.9.3"
+#define NC_VERSION       "4.10.1"
 
 #define NC_HAS_NC2       1 /*!< API version 2 support. */
 #define NC_HAS_HDF4      0 /*!< HDF4 support. */
@@ -65,6 +65,7 @@
 #define NC_HAS_BENCHMARKS    0 /*!< Benchmarks. */
 #define NC_HAS_BLOSC         0 /*!< Blosc Support. */
 #define NC_HAS_BZ2           1 /*!< bzip2 support */
+#define NC_HAS_UDF_SELF_LOAD 1 /*!< UDF plugin self-loading support. */
 #define NC_HAS_S3            0 /*!< Amazon S3 Support. */
 #define NC_HAS_S3_AWS        0 /*!< Amazon S3 SDK. */
 #define NC_HAS_S3_INTERNAL   0 /*!< Internal S3 SDK. */

@@ -43,7 +43,7 @@ Should work for any netcdf format.
 WARNING: deprecated in favor the corresponding function in netcdf.h.
 These are just wrappers for nc_reclaim_data and
 nc_reclaim_data_all and nc_copy_data and nc_copy_data_all and
-are here for back compatibilty.
+are here for back compatibility.
 */
 
 EXTERNL int ncaux_reclaim_data(int ncid, int xtype, void* memory, size_t count);
@@ -244,6 +244,13 @@ EXTERNL int ncaux_plugin_path_stringget(int pathlen, char* path);
  * @author: Dennis Heimbigner
 */
 EXTERNL int ncaux_plugin_path_stringset(int pathlen, const char* path);
+
+/* Provide a parser for _NCProperties attribute.
+ * @param ncprop the contents of the _NCProperties attribute.
+ * @param pairsp allocate and return a pointer to a NULL terminated vector of (key,value) pairs.
+ * @return NC_NOERR | NC_EXXX
+ */
+EXTERNL int ncaux_parse_provenance(const char* ncprop, char*** pairsp);
 
 #if defined(__cplusplus)
 }

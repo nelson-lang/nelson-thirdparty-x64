@@ -46,9 +46,9 @@
  * Define SUNDIALS version numbers
  * -----------------------------------------------------------------*/
 
-#define SUNDIALS_VERSION "7.7.0"
+#define SUNDIALS_VERSION "7.9.0"
 #define SUNDIALS_VERSION_MAJOR 7
-#define SUNDIALS_VERSION_MINOR 7
+#define SUNDIALS_VERSION_MINOR 9
 #define SUNDIALS_VERSION_PATCH 0
 #define SUNDIALS_VERSION_LABEL ""
 #define SUNDIALS_GIT_VERSION ""
@@ -112,7 +112,7 @@
 
 /* Build metadata */
 #define SUN_C_COMPILER "MSVC"
-#define SUN_C_COMPILER_VERSION "19.51.36246.0"
+#define SUN_C_COMPILER_VERSION "19.51.36252.0"
 #define SUN_C_COMPILER_FLAGS " /nologo /DWIN32 /D_WINDOWS /utf-8 /MP "
 
 #define SUN_CXX_COMPILER ""
@@ -125,8 +125,8 @@
 
 #define SUN_BUILD_TYPE "Release"
 
-#define SUN_JOB_ID "20260607182635"
-#define SUN_JOB_START_TIME "20260607182635"
+#define SUN_JOB_ID "20261219180550"
+#define SUN_JOB_START_TIME "20261219180550"
 
 #define SUN_TPL_LIST ""
 #define SUN_TPL_LIST_SIZE ""

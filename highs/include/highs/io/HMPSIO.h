@@ -19,7 +19,7 @@
 #include <vector>
 
 #include "io/Filereader.h"
-#include "util/HighsInt.h"
+#include "util/HighsType.h"
 
 using std::string;
 using std::vector;
@@ -70,6 +70,9 @@ HighsStatus writeMps(
 
 bool load_mpsLine(std::istream& file, HighsVarType& integerVar, HighsInt lmax,
                   char* line, char* flag, double* data);
+
+FilereaderRetcode failureInSection(const HighsLogOptions& log_options,
+                                   const std::string& section);
 
 HighsStatus writeModelAsMps(const HighsOptions& options,
                             const std::string& filename,

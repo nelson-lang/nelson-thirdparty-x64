@@ -12,12 +12,6 @@
 #ifndef XSIMD_NEON_HPP
 #define XSIMD_NEON_HPP
 
-#include <algorithm>
-#include <array>
-#include <cassert>
-#include <complex>
-#include <type_traits>
-
 #include "../types/xsimd_batch_fwd.hpp"
 #include "../types/xsimd_neon_register.hpp"
 #include "../types/xsimd_utils.hpp"
@@ -25,6 +19,12 @@
 #include "./common/xsimd_common_bit.hpp"
 #include "./common/xsimd_common_cast.hpp"
 #include "./xsimd_common_fwd.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <complex>
+#include <type_traits>
 
 namespace xsimd
 {
@@ -539,8 +539,8 @@ namespace xsimd
             template <>
             struct load_masked<>
             {
-                template <size_t I, class A, class T, bool Use>
-                static XSIMD_INLINE batch<T, A> apply(T const* /* mem */, batch<T, A> acc, std::integral_constant<bool, Use>) noexcept
+                template <size_t I, class A, class T>
+                static XSIMD_INLINE batch<T, A> apply(T const* /* mem */, batch<T, A> acc) noexcept
                 {
                     return acc;
                 }
@@ -549,23 +549,21 @@ namespace xsimd
             struct load_masked<Value, Values...>
             {
                 template <size_t I, class A, class T>
-                static XSIMD_INLINE batch<T, A> apply(T const* mem, batch<T, A> acc, std::true_type) noexcept
+                static XSIMD_INLINE batch<T, A> apply(T const* mem, batch<T, A> acc) noexcept
                 {
-                    return load_masked<Values...>::template apply<I + 1>(mem, insert(acc, mem[I], index<I> {}), std::integral_constant<bool, Value> {});
-                }
-                template <size_t I, class A, class T>
-                static XSIMD_INLINE batch<T, A> apply(T const* mem, batch<T, A> acc, std::false_type) noexcept
-                {
-                    return load_masked<Values...>::template apply<I + 1>(mem, acc, std::integral_constant<bool, Value> {});
+                    XSIMD_IF_CONSTEXPR(Value)
+                    {
+                        acc = insert(acc, mem[I], index<I> {});
+                    }
+                    return load_masked<Values...>::template apply<I + 1>(mem, acc);
                 }
             };
         }
 
         template <class A, class T, bool Value, bool... Values, class Mode>
-        XSIMD_INLINE batch<T, A> load_masked(T const* mem, batch_bool_constant<T, A, Value, Values...> /* mask */, Mode, requires_arch<neon>) noexcept
+        XSIMD_INLINE batch<T, A> load_masked(T const* mem, batch_bool_constant<T, A, Value, Values...> /* mask */, convert<T>, Mode, requires_arch<neon>) noexcept
         {
-            // Call insert whenever Values... are true
-            return detail::load_masked<Values...>::template apply<0>(mem, broadcast(T(0), A {}), std::integral_constant<bool, Value> {});
+            return detail::load_masked<Value, Values...>::template apply<0>(mem, batch<T, A>(T(0)));
         }
 
         /*********
@@ -1035,6 +1033,113 @@ namespace xsimd
         {
             using register_type = typename batch<T, A>::register_type;
             return wrap::x_vmulq<map_to_sized_type_t<T>>(register_type(lhs), register_type(rhs));
+        }
+
+        /*********
+         * mul_hi *
+         *********/
+
+        template <class A>
+        XSIMD_INLINE batch<int8_t, A> mul_hi(batch<int8_t, A> const& lhs, batch<int8_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int16x8_t lo = vmull_s8(vget_low_s8(lhs), vget_low_s8(rhs));
+            int16x8_t hi = vmull_s8(vget_high_s8(lhs), vget_high_s8(rhs));
+            return vuzpq_s8(vreinterpretq_s8_s16(lo), vreinterpretq_s8_s16(hi)).val[1];
+        }
+        template <class A>
+        XSIMD_INLINE batch<uint8_t, A> mul_hi(batch<uint8_t, A> const& lhs, batch<uint8_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint16x8_t lo = vmull_u8(vget_low_u8(lhs), vget_low_u8(rhs));
+            uint16x8_t hi = vmull_u8(vget_high_u8(lhs), vget_high_u8(rhs));
+            return vuzpq_u8(vreinterpretq_u8_u16(lo), vreinterpretq_u8_u16(hi)).val[1];
+        }
+        template <class A>
+        XSIMD_INLINE batch<int16_t, A> mul_hi(batch<int16_t, A> const& lhs, batch<int16_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int32x4_t lo = vmull_s16(vget_low_s16(lhs), vget_low_s16(rhs));
+            int32x4_t hi = vmull_s16(vget_high_s16(lhs), vget_high_s16(rhs));
+            return vuzpq_s16(vreinterpretq_s16_s32(lo), vreinterpretq_s16_s32(hi)).val[1];
+        }
+        template <class A>
+        XSIMD_INLINE batch<uint16_t, A> mul_hi(batch<uint16_t, A> const& lhs, batch<uint16_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint32x4_t lo = vmull_u16(vget_low_u16(lhs), vget_low_u16(rhs));
+            uint32x4_t hi = vmull_u16(vget_high_u16(lhs), vget_high_u16(rhs));
+            return vuzpq_u16(vreinterpretq_u16_u32(lo), vreinterpretq_u16_u32(hi)).val[1];
+        }
+        template <class A>
+        XSIMD_INLINE batch<int32_t, A> mul_hi(batch<int32_t, A> const& lhs, batch<int32_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int64x2_t lo = vmull_s32(vget_low_s32(lhs), vget_low_s32(rhs));
+            int64x2_t hi = vmull_s32(vget_high_s32(lhs), vget_high_s32(rhs));
+            return vuzpq_s32(vreinterpretq_s32_s64(lo), vreinterpretq_s32_s64(hi)).val[1];
+        }
+        template <class A>
+        XSIMD_INLINE batch<uint32_t, A> mul_hi(batch<uint32_t, A> const& lhs, batch<uint32_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint64x2_t lo = vmull_u32(vget_low_u32(lhs), vget_low_u32(rhs));
+            uint64x2_t hi = vmull_u32(vget_high_u32(lhs), vget_high_u32(rhs));
+            return vuzpq_u32(vreinterpretq_u32_u64(lo), vreinterpretq_u32_u64(hi)).val[1];
+        }
+        // 64-bit intentionally falls through to the common scalar fallback
+
+        /************
+         * mul_hilo *
+         ************/
+
+        template <class A>
+        XSIMD_INLINE std::pair<batch<int8_t, A>, batch<int8_t, A>>
+        mul_hilo(batch<int8_t, A> const& lhs, batch<int8_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int16x8_t lo = vmull_s8(vget_low_s8(lhs), vget_low_s8(rhs));
+            int16x8_t hi = vmull_s8(vget_high_s8(lhs), vget_high_s8(rhs));
+            int8x16x2_t uzp = vuzpq_s8(vreinterpretq_s8_s16(lo), vreinterpretq_s8_s16(hi));
+            return { batch<int8_t, A>(uzp.val[1]), batch<int8_t, A>(uzp.val[0]) };
+        }
+        template <class A>
+        XSIMD_INLINE std::pair<batch<uint8_t, A>, batch<uint8_t, A>>
+        mul_hilo(batch<uint8_t, A> const& lhs, batch<uint8_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint16x8_t lo = vmull_u8(vget_low_u8(lhs), vget_low_u8(rhs));
+            uint16x8_t hi = vmull_u8(vget_high_u8(lhs), vget_high_u8(rhs));
+            uint8x16x2_t uzp = vuzpq_u8(vreinterpretq_u8_u16(lo), vreinterpretq_u8_u16(hi));
+            return { batch<uint8_t, A>(uzp.val[1]), batch<uint8_t, A>(uzp.val[0]) };
+        }
+        template <class A>
+        XSIMD_INLINE std::pair<batch<int16_t, A>, batch<int16_t, A>>
+        mul_hilo(batch<int16_t, A> const& lhs, batch<int16_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int32x4_t lo = vmull_s16(vget_low_s16(lhs), vget_low_s16(rhs));
+            int32x4_t hi = vmull_s16(vget_high_s16(lhs), vget_high_s16(rhs));
+            int16x8x2_t uzp = vuzpq_s16(vreinterpretq_s16_s32(lo), vreinterpretq_s16_s32(hi));
+            return { batch<int16_t, A>(uzp.val[1]), batch<int16_t, A>(uzp.val[0]) };
+        }
+        template <class A>
+        XSIMD_INLINE std::pair<batch<uint16_t, A>, batch<uint16_t, A>>
+        mul_hilo(batch<uint16_t, A> const& lhs, batch<uint16_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint32x4_t lo = vmull_u16(vget_low_u16(lhs), vget_low_u16(rhs));
+            uint32x4_t hi = vmull_u16(vget_high_u16(lhs), vget_high_u16(rhs));
+            uint16x8x2_t uzp = vuzpq_u16(vreinterpretq_u16_u32(lo), vreinterpretq_u16_u32(hi));
+            return { batch<uint16_t, A>(uzp.val[1]), batch<uint16_t, A>(uzp.val[0]) };
+        }
+        template <class A>
+        XSIMD_INLINE std::pair<batch<int32_t, A>, batch<int32_t, A>>
+        mul_hilo(batch<int32_t, A> const& lhs, batch<int32_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            int64x2_t lo = vmull_s32(vget_low_s32(lhs), vget_low_s32(rhs));
+            int64x2_t hi = vmull_s32(vget_high_s32(lhs), vget_high_s32(rhs));
+            int32x4x2_t uzp = vuzpq_s32(vreinterpretq_s32_s64(lo), vreinterpretq_s32_s64(hi));
+            return { batch<int32_t, A>(uzp.val[1]), batch<int32_t, A>(uzp.val[0]) };
+        }
+        template <class A>
+        XSIMD_INLINE std::pair<batch<uint32_t, A>, batch<uint32_t, A>>
+        mul_hilo(batch<uint32_t, A> const& lhs, batch<uint32_t, A> const& rhs, requires_arch<neon>) noexcept
+        {
+            uint64x2_t lo = vmull_u32(vget_low_u32(lhs), vget_low_u32(rhs));
+            uint64x2_t hi = vmull_u32(vget_high_u32(lhs), vget_high_u32(rhs));
+            uint32x4x2_t uzp = vuzpq_u32(vreinterpretq_u32_u64(lo), vreinterpretq_u32_u64(hi));
+            return { batch<uint32_t, A>(uzp.val[1]), batch<uint32_t, A>(uzp.val[0]) };
         }
 
         /*******
@@ -3201,7 +3306,9 @@ namespace xsimd
                                          requires_arch<neon>) noexcept
         {
             static_assert(batch<T, A>::size == sizeof...(idx), "valid swizzle indices");
-            std::array<T, batch<T, A>::size> data;
+            // std::array is only aligned to alignof(T), while store_aligned requires
+            // the full batch alignment
+            alignas(A::alignment()) std::array<T, batch<T, A>::size> data;
             self.store_aligned(data.data());
             return set(batch<T, A>(), A(), data[idx]...);
         }

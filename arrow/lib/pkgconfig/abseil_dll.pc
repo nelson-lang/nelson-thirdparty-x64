@@ -6,7 +6,7 @@ includedir=${prefix}/include
 Name: abseil_dll
 Description: Abseil DLL library
 URL: https://abseil.io/
-Version: 20260107
+Version: 20260817
 Libs: "-L${libdir}" -labseil_dll
 Cflags: "-I${includedir}"
 

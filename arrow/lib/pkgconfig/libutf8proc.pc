@@ -5,7 +5,7 @@ includedir=${prefix}/include
 
 Name: libutf8proc
 Description: UTF8 processing
-Version: 2.11.3
+Version: 2.12.0
 Libs: "-L${libdir}" -lutf8proc
 Cflags: "-I${includedir}" -DUTF8PROC_EXPORTS
 

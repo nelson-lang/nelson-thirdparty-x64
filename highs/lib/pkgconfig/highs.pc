@@ -5,9 +5,10 @@ includedir=${prefix}/include/highs
 Name: HiGHS
 Description: Linear Optimization Software
 URL: https://github.com/ERGO-Code/HiGHS
-Version: 1.14.0
+Version: 1.16.1
 Libs: "-L${libdir}" -lhighs
-#TODO Libs.private (when HiGHS lib is build as static lib)
+Libs.private: 
 Cflags: "-I${includedir}"
 Requires:
+Requires.private: 
 

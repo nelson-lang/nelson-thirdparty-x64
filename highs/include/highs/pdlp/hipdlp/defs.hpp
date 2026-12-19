@@ -62,7 +62,9 @@ struct AdaptiveLinesearchParams {
 struct PrimalDualParams {
   double eta;
   double omega;
-  double tolerance;
+  double primal_feasibility_tolerance;
+  double dual_feasibility_tolerance;
+  double optimality_tolerance;
   HighsInt max_iterations;
   Device device_type;
   double time_limit = 3600.0;
@@ -185,7 +187,7 @@ struct DetailedTimings {
   double other_time = 0.0;
 
   void print(const std::string& solver_name,
-             const HighsLogOptions log_options) const {
+             const HighsLogOptions& log_options) const {
     highsLogUser(log_options, HighsLogType::kInfo,
                  "\n=== %s Detailed Timings ===\n", solver_name.c_str());
     highsLogUser(log_options, HighsLogType::kInfo,

@@ -9,7 +9,8 @@ includedir=${prefix}/include
 Name: lz4
 Description: extremely fast lossless compression algorithm library
 URL: http://www.lz4.org/
-Version: 1.10.0
+License: BSD-2-Clause
+Version: 1.11.1
 Libs: "-L${libdir}" -llz4
 Cflags: "-I${includedir}"
 

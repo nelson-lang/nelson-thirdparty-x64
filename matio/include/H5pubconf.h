@@ -50,7 +50,7 @@
 #define H5_FC_FUNC_(name,NAME) name ## _
 
 /* Define if Fortran C_BOOL is different from default LOGICAL */
-#define H5_FORTRAN_C_BOOL_IS_UNIQUE 
+/* #undef H5_FORTRAN_C_BOOL_IS_UNIQUE */
 
 /* Define if we have Fortran intrinsic C_SIZEOF */
 /* #undef H5_FORTRAN_HAVE_C_SIZEOF */
@@ -122,7 +122,7 @@
 /* #undef H5_HAVE_DLFCN_H */
 
 /* Define if library information should be embedded in the executables */
-#define H5_HAVE_EMBEDDED_LIBINFO 1
+/* #undef H5_HAVE_EMBEDDED_LIBINFO */
 
 /* Define to 1 if you have the `fabsf16' function. */
 /* #undef H5_HAVE_FABSF16 */
@@ -257,6 +257,9 @@
 /* Define to 1 if the compiler supports the pthread_barrier_*() routines */
 /* #undef H5_HAVE_PTHREAD_BARRIER */
 
+/* Define to 1 if the pthread cancellation APIs are available. */
+/* #undef H5_HAVE_PTHREAD_CANCELLATION */
+
 /* Define to 1 if you have the <pwd.h> header file. */
 /* #undef H5_HAVE_PWD_H */
 
@@ -266,6 +269,9 @@
 /* Define whether the Read-Only S3 virtual file driver (VFD) should be
    compiled */
 /* #undef H5_HAVE_ROS3_VFD */
+
+/* Define to 1 if the RtlDllShutdownInProgress function is available */
+/* #undef H5_HAVE_RTLDLLSHUTDOWNINPROGRESS */
 
 /* Define if struct stat has the st_blocks field */
 /* #undef H5_HAVE_STAT_ST_BLOCKS */
@@ -312,21 +318,20 @@
 /* Define to 1 if you have the <szlib.h> header file. */
 #define H5_HAVE_SZLIB_H 1
 
+#if defined(_WIN32) && !defined(H5_BUILT_AS_DYNAMIC_LIB)
+/* Thread support is not supported on WIN32 platforms with static linking:
+ * per-thread library state can't be released when a thread exits without
+ * DllMain */
+/* #undef H5_HAVE_THREADS */
+/* #undef H5_HAVE_THREADSAFE */
+/* #undef H5_HAVE_CONCURRENCY */
+#else
 /* Define if we have thread support */
 # define H5_HAVE_THREADS 1
 
-#if defined(_WIN32) && !defined(H5_BUILT_AS_DYNAMIC_LIB)
-/* Not supported on WIN32 platforms with static linking */
-/* #undef H5_HAVE_THREADSAFE */
-#else
 /* Define if we have thread safe support */
 /* #undef H5_HAVE_THREADSAFE */
-#endif
 
-#if defined(_WIN32) && !defined(H5_BUILT_AS_DYNAMIC_LIB)
-/* Not supported on WIN32 platforms with static linking */
-/* #undef H5_HAVE_CONCURRENCY */
-#else
 /* Define if we have multi-threaded concurrency support */
 /* #undef H5_HAVE_CONCURRENCY */
 #endif
@@ -420,7 +425,7 @@
 #define H5_PACKAGE_NAME "HDF5"
 
 /* Define to the full name and version of this package. */
-#define H5_PACKAGE_STRING "HDF5 2.1.1"
+#define H5_PACKAGE_STRING "HDF5 2.3.0"
 
 /* Define to the one symbol short name of this package. */
 #define H5_PACKAGE_TARNAME "hdf5"
@@ -429,7 +434,7 @@
 #define H5_PACKAGE_URL "https://www.hdfgroup.org"
 
 /* Define to the version of this package. */
-#define H5_PACKAGE_VERSION "2.1.1"
+#define H5_PACKAGE_VERSION "2.3.0"
 
 /* Determine the maximum decimal precision in C */
 #define H5_PAC_C_MAX_REAL_PRECISION 
@@ -632,7 +637,7 @@
 /* #undef H5_USING_MEMCHECKER */
 
 /* Version number of package */
-#define H5_VERSION "2.1.1"
+#define H5_VERSION "2.3.0"
 
 /* Data accuracy is preferred to speed during data conversions */
 #define H5_WANT_DATA_ACCURACY 1
@@ -668,5 +673,8 @@
 
 /* Define to `long' if <sys/types.h> does not define. */
 /* #undef H5_ssize_t */
+
+/* Define if plugin digital signature verification is required */
+/* #undef H5_REQUIRE_DIGITAL_SIGNATURE */
 
 #endif

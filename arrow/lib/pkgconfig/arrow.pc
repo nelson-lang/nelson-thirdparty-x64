@@ -19,13 +19,13 @@ prefix=${pcfiledir}/../..
 includedir=${prefix}/include
 libdir=${prefix}/lib
 
-so_version=2400
-abi_version=2400
-full_so_version=2400.0.0
+so_version=2600
+abi_version=2600
+full_so_version=2600.1.0
 
 Name: Apache Arrow
 Description: Arrow is a set of technologies that enable big-data systems to process and move data fast.
-Version: 24.0.0
+Version: 26.0.1
 Requires:
 Requires.private:
 Libs: "-L${libdir}" -larrow
